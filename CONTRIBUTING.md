@@ -13,19 +13,33 @@ Issues and pull requests are welcome. This project is licensed under
 Or equivalently via container (no local JDK required):
 
 ```sh
-podman build -t vouch:dev .
-podman run --rm vouch:dev https://mastodon.social
+podman build -t selfhosted-checks:dev .
+podman run --rm selfhosted-checks:dev https://mastodon.social
 ```
 
 ## Adding a check
 
-1. Create `src/main/kotlin/vouch/checks/YourCheck.kt` implementing `vouch.Check`.
-2. Inject `HttpClient` via constructor so tests can use Ktor's `MockEngine`.
-3. Add a matching test in `src/test/kotlin/vouch/checks/YourCheckTest.kt`.
+1. Create `src/main/kotlin/selfhostedchecks/checks/YourCheck.kt` implementing
+   `selfhostedchecks.Check`.
+2. Inject external clients through the constructor so tests can run locally.
+3. Add a matching test in `src/test/kotlin/selfhostedchecks/checks/YourCheckTest.kt`.
 4. Register the check in the `checks` list in `Main.kt`.
+5. Use `Warn` for a valid operator choice that should be visible but non-fatal.
+   Use `Fail` for an unhealthy or invalid target response and `Error` for an
+   unexpected tool failure.
 
-## Scope (V0.1)
+## Scope
 
-This release covers Mastodon only. Nextcloud and Matrix modules are planned
-for V1.0. Please open an issue before starting work on a new service module
-so we can coordinate design.
+The current release covers Mastodon. Planned work focuses on a module SDK,
+Nextcloud, and a hardened v1.0 for Mastodon and Nextcloud. Open an issue before
+starting a new service module so we can coordinate design.
+
+## Generative AI
+
+Pre-grant V0.1 and V0.2 include code, tests, and documentation produced with
+generative AI assistance.
+
+For future contributions and NLnet-funded work, AI is read-only: analysis and
+review only. Humans write code, tests, and documentation. Disclose AI assistance
+in contributions and do not present generated work as purely human-authored.
+The maintainer must understand and be able to explain every submitted change.

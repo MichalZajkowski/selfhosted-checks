@@ -3,58 +3,66 @@
 [![CI](https://github.com/MichalZajkowski/selfhosted-checks/actions/workflows/ci.yml/badge.svg)](https://github.com/MichalZajkowski/selfhosted-checks/actions/workflows/ci.yml)
 
 Deep, service-aware health checks for self-hosted FLOSS services.
-One-shot CLI for CI pipelines, JUnit XML output, fails fast on real issues.
+One-shot CLI for CI pipelines, JUnit XML output, and clear pass/warn/fail results.
 
 ## Why
 
-Self-hosters running Mastodon, Nextcloud, or Matrix typically rely on one of two
-unsatisfying options:
-
-- **Generic uptime monitoring** (Uptime Kuma, Prometheus blackbox exporter,
-  StatusCake) — tells you whether a URL returns HTTP 200. It does not tell you
-  whether federation actually works, whether WebFinger is discoverable, or
-  whether NodeInfo conforms to the schema that peer servers will expect.
-- **Manual smoke tests** — slow, easy to skip, and don't fit a CI pipeline.
-
-`selfhosted-checks` sits between them: deep, service-specific conformance
-checks that run as a one-shot CLI, emit machine-readable JUnit XML, and exit
-non-zero if anything is broken. It is a different shape of tool than
-continuous monitoring (it does not run loops), and a different scope than
-W3C protocol conformance suites like FediTest (it cares about *one running
-instance you control*, not the spec at large).
+Generic uptime monitoring answers only whether a URL responds. Manual smoke
+tests are slow and do not fit CI. `selfhosted-checks` checks the behaviour of a
+specific instance: TLS and certificate hostnames, API responses, WebFinger,
+NodeInfo, federation peers, and rate-limit headers.
 
 Typical use cases:
 
-- post-deploy gate in a CI pipeline before flipping DNS to a new server,
-- one-shot diagnostic when something feels off but uptime monitors are green,
+- post-deploy gate before switching traffic to a new server,
+- one-shot diagnosis when uptime monitoring is green but federation is broken,
 - pre-flight check after a major version upgrade.
+
+The tool is not a continuous monitor and does not replace a protocol-wide
+conformance suite. It checks one running instance controlled by the operator.
 
 ## Status
 
-**V0.1 — Mastodon module functional (6 checks).** This is an MVP. Code is
-real, no mocks, no TODOs.
+**V0.2 — hardened Mastodon module (6 checks).**
 
-Roadmap (post-V0.1):
+Planned next work:
 
-- Nextcloud module (~25 checks: WebDAV, OCS, app store, background jobs)
-- Matrix Synapse module (~25 checks: federation handshake, media repo,
-  identity server, key auth)
-- Plugin architecture so community-contributed modules can ship out-of-tree
+- a documented module SDK and an out-of-tree module contract,
+- Nextcloud checks, credential-free by default with an explicit opt-in mode,
+- hardened v1.0 for Mastodon and Nextcloud.
 
-## Checks (V0.1, Mastodon)
+Matrix is not part of the current release scope.
 
-| Name                        | What it verifies                                                                         |
-|-----------------------------|------------------------------------------------------------------------------------------|
-| `http_reachability_and_tls` | Raw TCP + TLS handshake on :443 with a cert chain valid for host                         |
-| `instance_api_v2`           | `GET /api/v2/instance` returns 200 + JSON with `domain/title/version`                    |
-| `webfinger`                 | `/.well-known/webfinger?resource=acct:…` responds (200 JRD or 404)                       |
-| `nodeinfo_2_0`              | NodeInfo discovery + `/nodeinfo/2.0` schema conformance                                  |
-| `federation_peers`          | `GET /api/v1/instance/peers` returns a JSON array                                        |
-| `rate_limit_headers`        | `X-RateLimit-Limit` / `X-RateLimit-Remaining` exposed (non-fatal if a proxy strips them) |
+## Checks (Mastodon)
 
-The reachability check uses the JDK SSL stack directly (not Ktor) so it
-verifies *only* TCP + TLS without confusing the result with HTTP-layer
-weirdness (Cloudflare, chunked HTML, HTTP/2 quirks).
+| Name | What it verifies |
+|---|---|
+| `http_reachability_and_tls` | TCP connectivity and a TLS handshake with certificate-chain and hostname verification |
+| `instance_api_v2` | `GET /api/v2/instance` returns 200 and non-empty string fields `domain/title/version` |
+| `webfinger` | `/.well-known/webfinger?resource=acct:…` returns JRD with a non-empty subject matching the probe or a live-endpoint 404/410 |
+| `nodeinfo_2_0` | NodeInfo discovery and a valid NodeInfo 2.0 document |
+| `federation_peers` | `GET /api/v1/instance/peers` returns an array of non-empty domain strings; a disabled endpoint is a warning |
+| `rate_limit_headers` | `X-RateLimit-Limit` and `X-RateLimit-Remaining`; missing headers are a warning, HTTP errors are failures |
+
+The TLS check uses the JDK SSL stack directly. It verifies the hostname before
+accepting the handshake and closes sockets on both success and failure.
+NodeInfo 2.0 is intentional in this release; NodeInfo 2.1 support requires a
+separate compatibility decision. The validator checks required fields, field
+types, protocol/service enums, and non-negative usage counters. Discovery uses
+the exact NodeInfo 2.0 relation and requires an absolute HTTPS `href` on the
+same host as the target.
+
+## Result semantics
+
+- **PASS** — the check completed and the expected behaviour was present.
+- **WARN** — a non-fatal operator choice or limitation was found, such as a
+  restricted peers endpoint or stripped rate-limit headers. Warnings remain
+  visible in console and JUnit output and do not change the successful exit code.
+- **FAIL** — the target was unhealthy or returned an invalid response. Expected
+  network and TLS failures, including an unreachable port, plain HTTP on a TLS
+  port, an expired/untrusted certificate, or a hostname mismatch, are failures.
+- **ERROR** — the tool could not complete the check because of an unexpected
+  client-side or programming error.
 
 ## Usage
 
@@ -62,143 +70,164 @@ weirdness (Cloudflare, chunked HTML, HTTP/2 quirks).
 selfhosted-checks <instance-url> [--out <path>]
 ```
 
-- `<instance-url>` — full root URL (e.g. `https://mastodon.social`). HTTPS required.
-- `--out <path>` — write JUnit XML to a file instead of stdout.
+- `<instance-url>` — HTTPS root URL without a path, query, fragment, or user
+  info, for example `https://mastodon.social`. Plain HTTP, non-root URLs, and
+  credentials in the URL are rejected before any request is sent.
+- `--out <path>` — write JUnit XML to a file instead of stdout. The option may
+  appear before or after the URL.
 
-Exit codes: `0` all passed, `1` one or more failed/errored, `2` bad arguments.
+Exit codes:
 
-Per-check progress lines are written to stderr; JUnit XML goes to stdout
-(unless `--out` is set).
+- `0` — all checks passed or produced only non-fatal warnings,
+- `1` — one or more checks failed or errored,
+- `2` — invalid arguments or a report output error.
+
+Progress lines go to stderr. JUnit XML goes to stdout unless `--out` is set.
 
 ## Run with Docker / Podman
 
 Build:
 
 ```sh
-docker build -t vouch:dev .
+docker build -t selfhosted-checks:dev .
 # or:
-podman build -t vouch:dev .
+podman build -t selfhosted-checks:dev .
 ```
 
 Run:
 
 ```sh
-docker run --rm vouch:dev https://mastodon.social
+docker run --rm selfhosted-checks:dev https://mastodon.social
 ```
 
 Capture the XML report locally:
 
 ```sh
-docker run --rm vouch:dev https://mastodon.social > results.xml
+docker run --rm selfhosted-checks:dev https://mastodon.social > results.xml
 ```
 
 Or with `--out` and a bind mount:
 
 ```sh
-docker run --rm -v "$PWD:/out" vouch:dev https://mastodon.social --out /out/results.xml
+docker run --rm -v "$PWD:/out" selfhosted-checks:dev \
+  https://mastodon.social --out /out/results.xml
 ```
 
-## Build & run locally (no container)
+The container runs as UID 10001 / GID 10001. A bind-mounted directory must be
+writable by that user. If host permissions do not allow it, use the stdout
+redirection example above instead.
+
+## Build and test locally
 
 Requires JDK 17+.
 
 ```sh
-./gradlew shadowJar
+./gradlew test shadowJar
 java -jar build/libs/selfhosted-checks.jar https://mastodon.social
 ```
 
-Or via the Gradle `application` plugin:
+Run the application through Gradle:
 
 ```sh
 ./gradlew run --args="https://mastodon.social --out results.xml"
 ```
 
-Run the test suite:
-
-```sh
-./gradlew test
-```
+The test suite is self-contained and does not require internet access. HTTP
+checks use Ktor `MockEngine` and a local plain-HTTP fixture for the real-CIO
+failure case. TLS tests create short-lived local certificate authorities and
+local TLS/plain-HTTP servers.
 
 ## Example output
 
-Stderr (human-readable progress):
-
-```
-[PASS] http_reachability_and_tls (0.33s) TCP mastodon.social:443 OK, TLS TLSv1.3 / TLS_AES_128_GCM_SHA256
-[PASS] instance_api_v2 (0.36s) domain=mastodon.social version=4.6.0-nightly.2026-05-13
-[PASS] webfinger (0.37s) endpoint live (404 for unknown account)
-[PASS] nodeinfo_2_0 (0.36s) nodeinfo 2.0 OK, software=mastodon
-[PASS] federation_peers (0.54s) peers array returned, size=115690
-[PASS] rate_limit_headers (0.19s) limit=300 remaining=299
-```
-
-Stdout (JUnit XML) — see [`example-output.xml`](example-output.xml).
-Generated by a real run against `https://mastodon.social`, not a mock.
+See [`example-output.xml`](example-output.xml), generated by a real run against
+`https://mastodon.social`. Warnings are written as `WARN: …` in `system-out`;
+failures and errors retain their standard JUnit elements.
 
 ## Project layout
 
-```
-src/main/kotlin/vouch/
-├── Main.kt                 # CLI entry point + runner
-├── Check.kt                # Check interface + CheckResult sealed type
-├── HttpClientFactory.kt    # Shared Ktor CIO client config
-├── JUnitXml.kt             # JUnit XML serializer
+```text
+src/main/kotlin/selfhostedchecks/
+├── Main.kt                 # CLI entry point and runner
+├── Cli.kt                  # strict argument parsing and deterministic time format
+├── Utf8Output.kt           # explicit UTF-8 stdout bytes
+├── Check.kt                # Check interface and PASS/WARN/FAIL/ERROR results
+├── HttpClientFactory.kt    # shared Ktor CIO client configuration
+├── JUnitXml.kt             # safe JUnit XML serializer
 └── checks/
-    ├── HttpReachabilityCheck.kt   # raw JDK SSL handshake, no HTTP
+    ├── HttpReachabilityCheck.kt
     ├── InstanceApiCheck.kt
-    ├── WebfingerCheck.kt
+    ├── JsonFields.kt       # strict required-string extraction
     ├── NodeInfoCheck.kt
+    ├── NodeInfoSchema.kt     # NodeInfo 2.0 fields, types, enums, and counters
     ├── PeersCheck.kt
-    └── RateLimitHeadersCheck.kt
+    ├── RateLimitHeadersCheck.kt
+    └── WebfingerCheck.kt
 
-src/test/kotlin/vouch/
-├── JUnitXmlTest.kt
+src/test/kotlin/selfhostedchecks/
 ├── CheckResultTest.kt
+├── CliArgumentsTest.kt
+├── JUnitXmlTest.kt
+├── Utf8OutputTest.kt
 └── checks/
-    └── InstanceApiCheckTest.kt    # Ktor MockEngine-driven check test
+    ├── CancellationPropagationTest.kt
+    ├── HttpReachabilityCheckTest.kt
+    ├── InstanceApiCheckTest.kt
+    ├── NodeInfoCheckTest.kt
+    ├── PeersCheckTest.kt
+    ├── RateLimitHeadersCheckTest.kt
+    ├── TlsTestSupport.kt
+    └── WebfingerCheckTest.kt
 ```
 
 ## Adding a check
 
-Implement `vouch.Check` (one class per file, in `vouch.checks`), then add it
-to the `checks` list in [`Main.kt`](src/main/kotlin/vouch/Main.kt). The
-interface is:
-
-```kotlin
-interface Check {
-    val name: String
-    suspend fun run(target: URL): CheckResult
-}
-```
-
-`CheckResult` is `Pass(message)`, `Fail(message)`, or `Error(message, throwable?)`.
-
-For HTTP-based checks, take `HttpClient` via constructor so the test suite
-can inject a `MockEngine`.
+Implement `selfhostedchecks.Check`, inject external clients through the
+constructor, register the check in `Main.kt`, and add behavioural tests. Use
+`Warn` only for non-fatal conditions, `Fail` for target problems, and `Error`
+for unexpected tool failures.
 
 ## Differentiation
 
-- **Uptime Kuma / blackbox exporter** — these poll continuously, alert on
-  HTTP status. `selfhosted-checks` is one-shot and inspects payload
-  semantics (NodeInfo schema, WebFinger JRD shape, presence of rate-limit
-  headers). Complementary, not competing.
-- **FediTest (W3C)** — protocol conformance against the ActivityPub spec.
-  Different question: "does this server implement the spec correctly?"
-  vs. our "is my instance healthy *right now*?"
-- **Synapse/Mastodon admin CLIs** — operator tools that need shell on the
-  box. `selfhosted-checks` runs from outside, treats the instance as a
-  black box.
+- **Uptime Kuma / blackbox exporter** — continuous HTTP availability monitoring;
+  this project is a one-shot semantic health check and is complementary.
+- **FediTest** — protocol-wide interoperability and conformance across
+  implementations; this project checks the current health of one instance.
+- **happyDomain** — domain management and checker plugins with an HTTP SDK;
+  this project is a one-shot CI runner rather than a domain management service.
+- **Matrix Connectivity Tester** — focused Matrix discovery, TLS, federation,
+  and client checks; this release covers Mastodon rather than duplicating Matrix.
+- **Nextcloud Security Scan** — an external security snapshot from public data;
+  this project produces local CI reports and plans an explicit opt-in mode for
+  checks that need credentials.
+- **Linuxfabrik monitoring plugins** — a broad monitoring-plugin library for
+  recurring monitoring; this project provides one-shot service-aware checks and
+  a JUnit gate for deployment pipelines.
+- **Goss** — generic YAML assertions for server resources; this project checks
+  service semantics such as NodeInfo, WebFinger, WebDAV, and Nextcloud status.
+- **Service administration CLIs** — those require host access; this project
+  treats the instance as an external black box.
 
 ## Stack
 
 - Kotlin 2.1, JVM 17
-- Ktor 3.0 client (CIO engine) for HTTP, JDK `SSLSocket` for raw TLS
+- Ktor 3.0 client (CIO), JDK `SSLSocket` for raw TLS
 - kotlinx.serialization for JSON
-- Gradle 8.10 wrapper, Kotlin DSL, Shadow plugin for the fat JAR
+- Gradle 8.10.2 wrapper, Kotlin DSL, Shadow plugin for the fat JAR
 - Multi-stage Docker/OCI build, Alpine + Temurin JRE 17, non-root user
-- JUnit 5 + Ktor MockEngine for tests
+- JUnit 5, Ktor MockEngine, and Bouncy Castle for local TLS test certificates
+
+## Generative AI
+
+V0.1 and V0.2 were developed with generative AI assistance before any NLnet
+grant-funded work. This includes AI-generated code and tests, with automated
+verification and multiple reviews. The maintainer is responsible for the final
+review and publication decisions.
+
+Future development, including any NLnet-funded work, follows the read-only
+rule: AI may analyze and review only. Humans write code, tests, and
+documentation. AI assistance is disclosed transparently in project and grant
+documentation as required.
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE). Consistent with the rest of the Fediverse
-ecosystem (Mastodon, Lemmy, PeerTube, Nextcloud).
+[AGPL-3.0-or-later](LICENSE).
