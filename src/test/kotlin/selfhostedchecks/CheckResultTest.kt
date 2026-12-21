@@ -1,4 +1,4 @@
-package vouch
+package selfhostedchecks
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,6 +33,14 @@ class CheckResultTest {
         val cause = RuntimeException("io")
         val r = CheckResult.Error("network failed", cause)
         assertEquals(cause, r.throwable)
+    }
+
+    @Test
+    fun `warn is distinguishable from other results`() {
+        val warn: CheckResult = CheckResult.Warn("restricted")
+        assertTrue(warn is CheckResult.Warn)
+        assertNotEquals<CheckResult>(warn, CheckResult.Pass("restricted"))
+        assertNotEquals<CheckResult>(warn, CheckResult.Fail("restricted"))
     }
 
     @Test

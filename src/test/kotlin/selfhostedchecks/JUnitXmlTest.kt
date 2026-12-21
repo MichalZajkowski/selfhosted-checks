@@ -1,8 +1,11 @@
-package vouch
+package selfhostedchecks
 
+import java.io.StringReader
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.xml.sax.InputSource
 
 class JUnitXmlTest {
 
@@ -65,6 +68,29 @@ class JUnitXmlTest {
         )
         assertTrue(xml.contains("&lt;script&gt;&amp;&quot;&apos;&lt;/script&gt;"), xml)
         assertTrue(!xml.contains("<script>"), "raw < should not appear inside payload")
+    }
+
+    @Test
+    fun `warning produces system-out without failure or error counters`() {
+        val xml = JUnitXml.render(
+            "suite",
+            listOf(JUnitXml.CaseReport("warn", CheckResult.Warn("restricted"), 0.1)),
+            0.1,
+        )
+        assertTrue(xml.contains("""tests="1" failures="0" errors="0""""), xml)
+        assertTrue(xml.contains("<system-out>WARN: restricted</system-out>"), xml)
+    }
+
+    @Test
+    fun `invalid XML control characters are replaced`() {
+        val xml = JUnitXml.render(
+            "suite",
+            listOf(JUnitXml.CaseReport("control", CheckResult.Fail("bad\u0001value"), 0.0)),
+            0.0,
+        )
+        assertTrue(xml.contains("bad\uFFFDvalue"), xml)
+        DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(InputSource(StringReader(xml)))
     }
 
     @Test

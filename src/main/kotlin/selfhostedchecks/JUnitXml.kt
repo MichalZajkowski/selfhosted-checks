@@ -1,4 +1,4 @@
-package vouch
+package selfhostedchecks
 
 object JUnitXml {
     data class CaseReport(
@@ -31,6 +31,11 @@ object JUnitXml {
                         sb.append("    </testcase>\n")
                     }
                 }
+                is CheckResult.Warn -> {
+                    sb.append(">\n")
+                    sb.append("      <system-out>WARN: ${escape(r.message)}</system-out>\n")
+                    sb.append("    </testcase>\n")
+                }
                 is CheckResult.Fail -> {
                     sb.append(">\n")
                     sb.append("""      <failure message="${escape(r.message)}" type="CheckFailure">${escape(r.message)}</failure>""").append('\n')
@@ -53,13 +58,27 @@ object JUnitXml {
     private fun fmt(seconds: Double): String = String.format(java.util.Locale.ROOT, "%.3f", seconds)
 
     private fun escape(s: String): String = buildString(s.length) {
-        for (c in s) when (c) {
-            '&' -> append("&amp;")
-            '<' -> append("&lt;")
-            '>' -> append("&gt;")
-            '"' -> append("&quot;")
-            '\'' -> append("&apos;")
-            else -> append(c)
+        var index = 0
+        while (index < s.length) {
+            val codePoint = s.codePointAt(index)
+            when (codePoint) {
+                '&'.code -> append("&amp;")
+                '<'.code -> append("&lt;")
+                '>'.code -> append("&gt;")
+                '"'.code -> append("&quot;")
+                '\''.code -> append("&apos;")
+                else -> if (codePoint.isValidXml10CodePoint()) {
+                    appendCodePoint(codePoint)
+                } else {
+                    append('\uFFFD')
+                }
+            }
+            index += Character.charCount(codePoint)
         }
     }
+
+    private fun Int.isValidXml10CodePoint(): Boolean =
+        this == 0x9 || this == 0xA || this == 0xD ||
+            this in 0x20..0xD7FF || this in 0xE000..0xFFFD ||
+            this in 0x10000..0x10FFFF
 }

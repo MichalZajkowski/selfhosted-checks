@@ -1,4 +1,4 @@
-package vouch.checks
+package selfhostedchecks.checks
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -8,7 +8,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
-import vouch.CheckResult
+import selfhostedchecks.CheckResult
+import java.io.IOException
 import java.net.URL
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -35,18 +36,18 @@ class PeersCheckTest {
     }
 
     @Test
-    fun `soft pass when peers endpoint is restricted (403)`() = runTest {
+    fun `warn when peers endpoint is restricted`() = runTest {
         val result = PeersCheck(clientReturning(HttpStatusCode.Forbidden))
             .run(URL("https://example.social"))
-        assertTrue(result is CheckResult.Pass, "expected non-fatal Pass, got $result")
+        assertTrue(result is CheckResult.Warn, "expected Warn, got $result")
         assertTrue(result.message.contains("403"), result.message)
     }
 
     @Test
-    fun `soft pass when peers endpoint is 404`() = runTest {
+    fun `warn when peers endpoint is disabled`() = runTest {
         val result = PeersCheck(clientReturning(HttpStatusCode.NotFound))
             .run(URL("https://example.social"))
-        assertTrue(result is CheckResult.Pass, "expected non-fatal Pass, got $result")
+        assertTrue(result is CheckResult.Warn, "expected Warn, got $result")
         assertTrue(result.message.contains("404"), result.message)
     }
 
@@ -59,10 +60,39 @@ class PeersCheckTest {
     }
 
     @Test
+    fun `fail when response is malformed JSON`() = runTest {
+        val result = PeersCheck(clientReturning(HttpStatusCode.OK, """["a.social""""))
+            .run(URL("https://example.social"))
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+    }
+
+    @Test
+    fun `fail when peers array contains non-string elements`() = runTest {
+        val result = PeersCheck(clientReturning(HttpStatusCode.OK, """[1,null,{}]"""))
+            .run(URL("https://example.social"))
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+    }
+
+    @Test
+    fun `fail when peers array contains a blank domain`() = runTest {
+        val result = PeersCheck(clientReturning(HttpStatusCode.OK, """[""]"""))
+            .run(URL("https://example.social"))
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+    }
+
+    @Test
     fun `fail on unexpected server error`() = runTest {
         val result = PeersCheck(clientReturning(HttpStatusCode.InternalServerError))
             .run(URL("https://example.social"))
         assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
         assertTrue(result.message.contains("500"), result.message)
+    }
+
+    @Test
+    fun `fail when the network request fails`() = runTest {
+        val client = HttpClient(MockEngine { throw IOException("offline") }) { expectSuccess = false }
+        val result = PeersCheck(client).run(URL("https://example.social"))
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+        assertTrue(result.message.contains("offline"), result.message)
     }
 }
