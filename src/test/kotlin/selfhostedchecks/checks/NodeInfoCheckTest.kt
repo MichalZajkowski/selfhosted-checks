@@ -42,7 +42,7 @@ class NodeInfoCheckTest {
     }
 
     private fun assertDocumentFails(document: String) = runTest {
-        val result = NodeInfoCheck(client(HttpStatusCode.NotFound, "", HttpStatusCode.OK, document))
+        val result = NodeInfoCheck(client(HttpStatusCode.OK, discoveryLinks, HttpStatusCode.OK, document))
             .run(URL("https://example.social"))
         assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
     }
@@ -106,10 +106,20 @@ class NodeInfoCheckTest {
     }
 
     @Test
-    fun `pass via fallback path when discovery is missing`() = runTest {
+    fun `fail when discovery is missing`() = runTest {
         val result = NodeInfoCheck(client(HttpStatusCode.NotFound, "", HttpStatusCode.OK, validNodeInfo))
             .run(URL("https://example.social"))
-        assertTrue(result is CheckResult.Pass, "expected Pass, got $result")
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+        assertTrue(result.message.contains("discovery returned 404"), result.message)
+    }
+
+    @Test
+    fun `fail when discovery has no nodeinfo 2_0 link`() = runTest {
+        val discovery = """{"links":[{"rel":"http://nodeinfo.diaspora.software/ns/schema/2.1","href":"https://example.social/nodeinfo/2.1"}]}"""
+        val result = NodeInfoCheck(client(HttpStatusCode.OK, discovery, HttpStatusCode.OK, validNodeInfo))
+            .run(URL("https://example.social"))
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+        assertTrue(result.message.contains("no NodeInfo 2.0 link"), result.message)
     }
 
     @Test
@@ -204,14 +214,14 @@ class NodeInfoCheckTest {
         val document = validNodeInfo
             .replace("\"total\":10", "\"total\":2147483648")
             .replace("\"localPosts\":20", "\"localPosts\":9223372036854775808")
-        val result = NodeInfoCheck(client(HttpStatusCode.NotFound, "", HttpStatusCode.OK, document))
+        val result = NodeInfoCheck(client(HttpStatusCode.OK, discoveryLinks, HttpStatusCode.OK, document))
             .run(URL("https://example.social"))
         assertTrue(result is CheckResult.Pass, "expected Pass, got $result")
     }
 
     @Test
     fun `fail when nodeinfo endpoint returns non-200`() = runTest {
-        val result = NodeInfoCheck(client(HttpStatusCode.NotFound, "", HttpStatusCode.InternalServerError, ""))
+        val result = NodeInfoCheck(client(HttpStatusCode.OK, discoveryLinks, HttpStatusCode.InternalServerError, ""))
             .run(URL("https://example.social"))
         assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
         assertTrue(result.message.contains("500"), result.message)

@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuites>
-  <testsuite name="selfhosted-checks.mastodon" tests="6" failures="0" errors="0" time="3.431">
-    <testcase classname="selfhosted-checks.mastodon" name="http_reachability_and_tls" time="0.523">
+  <testsuite name="selfhosted-checks.mastodon" tests="6" failures="0" errors="0" time="2.288">
+    <testcase classname="selfhosted-checks.mastodon" name="http_reachability_and_tls" time="0.280">
       <system-out>TCP mastodon.social:443 OK, TLS TLSv1.3 / TLS_AES_128_GCM_SHA256</system-out>
     </testcase>
-    <testcase classname="selfhosted-checks.mastodon" name="instance_api_v2" time="0.401">
+    <testcase classname="selfhosted-checks.mastodon" name="instance_api_v2" time="0.344">
       <system-out>domain=mastodon.social version=5.0.4</system-out>
     </testcase>
-    <testcase classname="selfhosted-checks.mastodon" name="webfinger" time="0.275">
-      <system-out>endpoint live (404 for unknown account)</system-out>
+    <testcase classname="selfhosted-checks.mastodon" name="webfinger" time="0.678">
+      <system-out>WARN: endpoint returned 404 for an unknown account; this does not prove that WebFinger discovery is available</system-out>
     </testcase>
-    <testcase classname="selfhosted-checks.mastodon" name="nodeinfo_2_0" time="1.392">
+    <testcase classname="selfhosted-checks.mastodon" name="nodeinfo_2_0" time="0.352">
       <system-out>nodeinfo 2.0 OK, software=mastodon</system-out>
     </testcase>
-    <testcase classname="selfhosted-checks.mastodon" name="federation_peers" time="0.647">
-      <system-out>peers array returned, size=128356</system-out>
+    <testcase classname="selfhosted-checks.mastodon" name="federation_peers" time="0.444">
+      <system-out>peers array returned, size=128462</system-out>
     </testcase>
     <testcase classname="selfhosted-checks.mastodon" name="rate_limit_headers" time="0.178">
       <system-out>limit=300 remaining=299</system-out>

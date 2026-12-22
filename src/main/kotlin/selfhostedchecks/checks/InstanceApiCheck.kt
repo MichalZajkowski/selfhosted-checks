@@ -37,6 +37,9 @@ class InstanceApiCheck(private val client: HttpClient) : Check {
             if (domain == null || title == null || version == null) {
                 return CheckResult.Fail("required non-empty string fields: domain, title, version")
             }
+            if (domain != target.host.lowercase().trimEnd('.')) {
+                return CheckResult.Warn("domain=$domain differs from target host=${target.host}; this may be a valid split-domain configuration")
+            }
             CheckResult.Pass("domain=$domain version=$version")
         } catch (e: CancellationException) {
             throw e

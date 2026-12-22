@@ -42,6 +42,15 @@ class InstanceApiCheckTest {
     }
 
     @Test
+    fun `warn when instance domain differs from target host`() = runTest {
+        val body = """{"domain":"different.example","title":"Example","version":"4.3.0"}"""
+        val result = InstanceApiCheck(clientReturning(HttpStatusCode.OK, body))
+            .run(URL("https://example.social"))
+        assertTrue(result is CheckResult.Warn, "expected Warn, got $result")
+        assertTrue(result.message.contains("split-domain"), result.message)
+    }
+
+    @Test
     fun `fail when status is not 200`() = runTest {
         val result = InstanceApiCheck(clientReturning(HttpStatusCode.NotFound, ""))
             .run(URL("https://example.social"))

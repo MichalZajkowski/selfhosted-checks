@@ -43,7 +43,7 @@ class WebfingerCheck(private val client: HttpClient) : Check {
                     }
                 }
                 code == 404 || code == 410 -> {
-                    CheckResult.Pass("endpoint live ($code for unknown account)")
+                    CheckResult.Warn("endpoint returned $code for an unknown account; this does not prove that WebFinger discovery is available")
                 }
                 else -> CheckResult.Fail("unexpected status $code from webfinger endpoint")
             }

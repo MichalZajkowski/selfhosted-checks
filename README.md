@@ -23,7 +23,7 @@ conformance suite. It checks one running instance controlled by the operator.
 
 ## Status
 
-**V0.2 — hardened Mastodon module (6 checks).**
+**V0.2.1 — hardened Mastodon module (6 checks), with explicit WebFinger and NodeInfo discovery behavior.**
 
 Planned next work:
 
@@ -38,19 +38,24 @@ Matrix is not part of the current release scope.
 | Name | What it verifies |
 |---|---|
 | `http_reachability_and_tls` | TCP connectivity and a TLS handshake with certificate-chain and hostname verification |
-| `instance_api_v2` | `GET /api/v2/instance` returns 200 and non-empty string fields `domain/title/version` |
-| `webfinger` | `/.well-known/webfinger?resource=acct:…` returns JRD with a non-empty subject matching the probe or a live-endpoint 404/410 |
-| `nodeinfo_2_0` | NodeInfo discovery and a valid NodeInfo 2.0 document |
+| `instance_api_v2` | `GET /api/v2/instance` returns 200 and non-empty string fields `domain/title/version`; a differing domain is a warning because split-domain configurations exist |
+| `webfinger` | `/.well-known/webfinger?resource=acct:…` must return JRD with a matching subject; a 404/410 for an unknown account is a warning, not proof of a live endpoint |
+| `nodeinfo_2_0` | valid NodeInfo discovery with an exact NodeInfo 2.0 link and a valid NodeInfo 2.0 document |
 | `federation_peers` | `GET /api/v1/instance/peers` returns an array of non-empty domain strings; a disabled endpoint is a warning |
 | `rate_limit_headers` | `X-RateLimit-Limit` and `X-RateLimit-Remaining`; missing headers are a warning, HTTP errors are failures |
 
 The TLS check uses the JDK SSL stack directly. It verifies the hostname before
 accepting the handshake and closes sockets on both success and failure.
 NodeInfo 2.0 is intentional in this release; NodeInfo 2.1 support requires a
-separate compatibility decision. The validator checks required fields, field
-types, protocol/service enums, and non-negative usage counters. Discovery uses
-the exact NodeInfo 2.0 relation and requires an absolute HTTPS `href` on the
-same host as the target.
+separate compatibility decision. Discovery must return 200, contain a valid
+links array, and include the exact NodeInfo 2.0 relation. The href must be an
+absolute HTTPS URL on the target host. A direct `/nodeinfo/2.0` response is not
+accepted without valid discovery. The document validator checks required fields,
+field types, protocol/service enums, and non-negative usage counters.
+
+The peers endpoint downloads the full response. Very large peer lists can make
+this check slow or memory-heavy; this is a documented limitation of the current
+release.
 
 ## Result semantics
 
@@ -115,7 +120,8 @@ docker run --rm -v "$PWD:/out" selfhosted-checks:dev \
 
 The container runs as UID 10001 / GID 10001. A bind-mounted directory must be
 writable by that user. If host permissions do not allow it, use the stdout
-redirection example above instead.
+redirection example above instead. See [`docs/oci-verification.md`](docs/oci-verification.md)
+for the build and non-root runtime verification.
 
 ## Build and test locally
 
@@ -203,7 +209,8 @@ for unexpected tool failures.
   recurring monitoring; this project provides one-shot service-aware checks and
   a JUnit gate for deployment pipelines.
 - **Goss** — generic YAML assertions for server resources; this project checks
-  service semantics such as NodeInfo, WebFinger, WebDAV, and Nextcloud status.
+  service semantics such as NodeInfo, WebFinger, instance APIs, and federation
+  peers.
 - **Service administration CLIs** — those require host access; this project
   treats the instance as an external black box.
 
@@ -216,12 +223,21 @@ for unexpected tool failures.
 - Multi-stage Docker/OCI build, Alpine + Temurin JRE 17, non-root user
 - JUnit 5, Ktor MockEngine, and Bouncy Castle for local TLS test certificates
 
+## Distribution and hosting
+
+GitHub hosts the repository and CI. The source and release artifacts remain
+portable: the JAR runs without GitHub, and the repository can be mirrored to
+GitLab, Codeberg, or a local forge. Planned CI examples cover GitHub Actions
+and GitLab CI. No hosted service or GitHub account is needed to run the tool.
+
 ## Generative AI
 
-V0.1 and V0.2 were developed with generative AI assistance before any NLnet
-grant-funded work. This includes AI-generated code and tests, with automated
-verification and multiple reviews. The maintainer is responsible for the final
-review and publication decisions.
+V0.1 used Claude Opus 4.7 through Claude web and Claude Code for code, tests,
+and a README change. V0.2 used Claude Opus 5.5 through Claude Code for code,
+tests, documentation, Dockerfile changes, and release notes. Gemini
+`gemini-4-neon` also reviewed the repository and suggested changes. The
+maintainer chose the scope, reviewed all output, ran the tests, and made the
+final publication decisions.
 
 Future development, including any NLnet-funded work, follows the read-only
 rule: AI may analyze and review only. Humans write code, tests, and

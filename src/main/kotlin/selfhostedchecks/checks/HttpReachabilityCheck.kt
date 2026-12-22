@@ -49,7 +49,7 @@ class HttpReachabilityCheck(
         } catch (e: SSLException) {
             CheckResult.Fail("TLS handshake failed for $host:$port: ${e.message}")
         } catch (e: IOException) {
-            CheckResult.Fail("TCP connection to $host:$port failed: ${e.message}")
+            CheckResult.Fail("connection or TLS handshake failed for $host:$port: ${e.message}")
         } catch (e: Exception) {
             CheckResult.Error("unexpected TLS check failure for $host:$port: ${e.message}", e)
         }

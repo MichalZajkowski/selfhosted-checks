@@ -37,7 +37,8 @@ starting a new service module so we can coordinate design.
 ## Generative AI
 
 Pre-grant V0.1 and V0.2 include code, tests, and documentation produced with
-generative AI assistance.
+generative AI assistance. Model names and the maintainer's role are detailed in
+[`README.md`](README.md#generative-ai).
 
 For future contributions and NLnet-funded work, AI is read-only: analysis and
 review only. Humans write code, tests, and documentation. Disclose AI assistance

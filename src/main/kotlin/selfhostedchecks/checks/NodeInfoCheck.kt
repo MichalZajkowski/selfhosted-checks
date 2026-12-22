@@ -26,7 +26,10 @@ class NodeInfoCheck(private val client: HttpClient) : Check {
         val base = target.toString().trimEnd('/')
         return try {
             val discoveryResponse = client.get("$base/.well-known/nodeinfo")
-            val nodeinfoUrl = if (discoveryResponse.status.value == 200) {
+            if (discoveryResponse.status.value != 200) {
+                return CheckResult.Fail("nodeinfo discovery returned ${discoveryResponse.status.value}")
+            }
+            val nodeinfoUrl = run {
                 val discovery = try {
                     HttpClientFactory.json.parseToJsonElement(discoveryResponse.bodyAsText())
                 } catch (e: SerializationException) {
@@ -40,15 +43,12 @@ class NodeInfoCheck(private val client: HttpClient) : Check {
                     it.requiredString("rel") == NODEINFO_20_REL
                 }
                 if (link20 == null) {
-                    "$base/nodeinfo/2.0"
-                } else {
-                    val href = link20.requiredString("href")
-                        ?: return CheckResult.Fail("nodeinfo discovery href must be a non-empty string")
-                    validatedHttpsUrl(href, target.host)
-                        ?: return CheckResult.Fail("nodeinfo discovery href must be an absolute HTTPS URL on the target host")
+                    return CheckResult.Fail("nodeinfo discovery has no NodeInfo 2.0 link")
                 }
-            } else {
-                "$base/nodeinfo/2.0"
+                val href = link20.requiredString("href")
+                    ?: return CheckResult.Fail("nodeinfo discovery href must be a non-empty string")
+                validatedHttpsUrl(href, target.host)
+                    ?: return CheckResult.Fail("nodeinfo discovery href must be an absolute HTTPS URL on the target host")
             }
 
             val response = client.get(nodeinfoUrl)

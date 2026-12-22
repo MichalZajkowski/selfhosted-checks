@@ -13,12 +13,12 @@ class RateLimitHeadersCheck(private val client: HttpClient) : Check {
     override val name: String = "rate_limit_headers"
 
     override suspend fun run(target: URL): CheckResult {
-        val url = "${target.toString().trimEnd('/')}/api/v1/instance"
+        val url = "${target.toString().trimEnd('/')}/api/v2/instance"
         return try {
             val response = client.get(url)
             val code = response.status.value
             if (code != 200) {
-                return CheckResult.Fail("expected 200 from /api/v1/instance, got $code")
+                return CheckResult.Fail("expected 200 from /api/v2/instance, got $code")
             }
             val limit = response.headers["X-RateLimit-Limit"]
             val remaining = response.headers["X-RateLimit-Remaining"]
