@@ -1,0 +1,16 @@
+uid=10001(selfhosted) gid=10001(selfhosted) groups=10001(selfhosted)
+selfhosted-checks — Mastodon instance health checker
+
+Usage: selfhosted-checks <instance-url> [--out <path>]
+
+Arguments:
+  <instance-url>   HTTPS root URL of the Mastodon instance
+
+Options:
+  --out <path>     Write JUnit XML to <path> instead of stdout
+  -h, --help       Show this help
+
+Exit codes:
+  0  all checks passed or produced non-fatal warnings
+  1  one or more checks failed or errored
+  2  invalid arguments or report output errors

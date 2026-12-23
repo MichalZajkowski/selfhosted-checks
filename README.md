@@ -23,7 +23,7 @@ conformance suite. It checks one running instance controlled by the operator.
 
 ## Status
 
-**V0.2.1 — hardened Mastodon module (6 checks), with explicit WebFinger and NodeInfo discovery behavior.**
+**V0.2.2 — hardened Mastodon module (6 checks), with explicit WebFinger and NodeInfo discovery behavior.**
 
 Planned next work:
 
@@ -39,7 +39,7 @@ Matrix is not part of the current release scope.
 |---|---|
 | `http_reachability_and_tls` | TCP connectivity and a TLS handshake with certificate-chain and hostname verification |
 | `instance_api_v2` | `GET /api/v2/instance` returns 200 and non-empty string fields `domain/title/version`; a differing domain is a warning because split-domain configurations exist |
-| `webfinger` | `/.well-known/webfinger?resource=acct:…` must return JRD with a matching subject; a 404/410 for an unknown account is a warning, not proof of a live endpoint |
+| `webfinger` | `/.well-known/webfinger?resource=acct:<host>@<host>` must return JRD with the instance actor's matching subject; a 404/410 for that actor is a failure |
 | `nodeinfo_2_0` | valid NodeInfo discovery with an exact NodeInfo 2.0 link and a valid NodeInfo 2.0 document |
 | `federation_peers` | `GET /api/v1/instance/peers` returns an array of non-empty domain strings; a disabled endpoint is a warning |
 | `rate_limit_headers` | `X-RateLimit-Limit` and `X-RateLimit-Remaining`; missing headers are a warning, HTTP errors are failures |
@@ -233,11 +233,14 @@ and GitLab CI. No hosted service or GitHub account is needed to run the tool.
 ## Generative AI
 
 V0.1 used Claude Opus 4.7 through Claude web and Claude Code for code, tests,
-and a README change. V0.2 used Claude Opus 5.5 through Claude Code for code,
+and a README change. V0.2.0 used Claude Opus 5.5 through Claude Code for code,
 tests, documentation, Dockerfile changes, and release notes. Gemini
 `gemini-4-neon` also reviewed the repository and suggested changes. The
 maintainer chose the scope, reviewed all output, ran the tests, and made the
 final publication decisions.
+
+V0.2.1 and V0.2.2 hardening was implemented by the maintainer with AI-assisted review. The maintainer directed the changes, reviewed the
+result, ran the tests and real-instance checks, and published the releases.
 
 Future development, including any NLnet-funded work, follows the read-only
 rule: AI may analyze and review only. Humans write code, tests, and

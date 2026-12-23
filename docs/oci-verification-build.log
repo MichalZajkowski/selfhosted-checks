@@ -1,0 +1,57 @@
+[1/2] STEP 1/6: FROM eclipse-temurin:17-jdk-alpine AS build
+[1/2] STEP 2/6: WORKDIR /src
+--> Using cache a92ada79a49b848cf910174e6cfed71719795ed9f13360af851a646625f0f2b5
+--> a92ada79a49b
+[1/2] STEP 3/6: COPY settings.gradle.kts build.gradle.kts gradle.properties gradlew gradlew.bat ./
+--> 87dc75b8f725
+[1/2] STEP 4/6: COPY gradle ./gradle
+--> 36a60f0f0eb5
+[1/2] STEP 5/6: COPY src ./src
+--> 178fc8db3967
+[1/2] STEP 6/6: RUN chmod +x gradlew && ./gradlew --no-daemon test shadowJar
+Downloading https://services.gradle.org/distributions/gradle-8.10.2-bin.zip
+.............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%.............100%
+
+Welcome to Gradle 8.10.2!
+
+Here are the highlights of this release:
+ - Support for Java 23
+ - Faster configuration cache
+ - Better configuration cache reports
+
+For more details see https://docs.gradle.org/8.10.2/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.10.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :processResources NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+> Task :jar
+> Task :shadowJar
+> Task :compileTestKotlin
+> Task :compileTestJava NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test
+
+BUILD SUCCESSFUL in 1m 4s
+5 actionable tasks: 5 executed
+--> a99398fc4c6e
+[2/2] STEP 1/6: FROM eclipse-temurin:17-jre-alpine
+[2/2] STEP 2/6: RUN addgroup -S -g 10001 selfhosted && adduser -S -u 10001 -G selfhosted selfhosted
+--> Using cache 820749146cf5c494f3e44f11237e0f6c40dc8dfe2580ee7b7a089d4c5f526efd
+--> 820749146cf5
+[2/2] STEP 3/6: WORKDIR /app
+--> Using cache 788149c743e4b9fd8ef669156e516bef7d889cbba194a9ea0c19f241665f73c9
+--> 788149c743e4
+[2/2] STEP 4/6: COPY --from=build /src/build/libs/selfhosted-checks.jar /app/selfhosted-checks.jar
+--> a7fa863e11c1
+[2/2] STEP 5/6: USER selfhosted
+--> 3b82c7932ddf
+[2/2] STEP 6/6: ENTRYPOINT ["java", "-jar", "/app/selfhosted-checks.jar"]
+[2/2] COMMIT selfhosted-checks:dev
+--> 2f575f542699
+Successfully tagged localhost/selfhosted-checks:dev
+2f575f54269955a87979532eabafedaec5b57cc0b37df9ae1e25f1d9a93a4235

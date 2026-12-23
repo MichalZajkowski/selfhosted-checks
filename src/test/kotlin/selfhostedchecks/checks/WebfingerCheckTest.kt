@@ -98,18 +98,19 @@ class WebfingerCheckTest {
     }
 
     @Test
-    fun `warn when 404 for unknown account`() = runTest {
+    fun `fail when 404 for instance actor`() = runTest {
         val result = WebfingerCheck(clientReturning(HttpStatusCode.NotFound))
             .run(URL("https://example.social"))
-        assertTrue(result is CheckResult.Warn, "expected Warn, got $result")
-        assertTrue(result.message.contains("does not prove"), result.message)
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+        assertTrue(result.message.contains("instance actor"), result.message)
     }
 
     @Test
-    fun `warn when 410 for unknown account`() = runTest {
+    fun `fail when 410 for instance actor`() = runTest {
         val result = WebfingerCheck(clientReturning(HttpStatusCode.Gone))
             .run(URL("https://example.social"))
-        assertTrue(result is CheckResult.Warn, "expected Warn, got $result")
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+        assertTrue(result.message.contains("instance actor"), result.message)
     }
 
     @Test

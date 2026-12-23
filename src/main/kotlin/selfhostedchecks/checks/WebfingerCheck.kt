@@ -19,15 +19,16 @@ class WebfingerCheck(private val client: HttpClient) : Check {
 
     override suspend fun run(target: URL): CheckResult {
         val host = target.host.lowercase().trimEnd('.')
-        val probeAccount = "acct:nonexistent-probe-${System.currentTimeMillis()}@$host"
+        val probeAccount = "acct:$host@$host"
         val url = "${target.toString().trimEnd('/')}/.well-known/webfinger"
         return try {
             val response = client.get(url) {
                 parameter("resource", probeAccount)
             }
             val code = response.status.value
-            // 404 or 410 is valid for a non-existent account and confirms a live
-            // endpoint. A 200 response must contain JRD with the matching subject.
+            // Query the instance actor. A 200 response must contain JRD with
+            // the matching subject. A 404/410 means the expected actor or the
+            // WebFinger route is missing, which is a target failure.
             when {
                 code == 200 -> {
                     val body = response.bodyAsText()
@@ -43,7 +44,7 @@ class WebfingerCheck(private val client: HttpClient) : Check {
                     }
                 }
                 code == 404 || code == 410 -> {
-                    CheckResult.Warn("endpoint returned $code for an unknown account; this does not prove that WebFinger discovery is available")
+                    CheckResult.Fail("webfinger returned $code for instance actor $probeAccount")
                 }
                 else -> CheckResult.Fail("unexpected status $code from webfinger endpoint")
             }

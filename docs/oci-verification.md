@@ -1,18 +1,15 @@
-# OCI verification — v0.2.1
+# OCI verification — v0.2.2
 
-Date: 2026-12-22.
+Date: 2026-12-23.
 
-Commands run on the project Dockerfile:
+Raw command output is stored in:
 
-```sh
-podman build -t selfhosted-checks:dev .
-podman run --rm --entrypoint id selfhosted-checks:dev
-podman run --rm selfhosted-checks:dev --help
-```
+- [`oci-verification-build.log`](oci-verification-build.log) — full `podman build -t selfhosted-checks:dev .` output, including `./gradlew --no-daemon test shadowJar` and `BUILD SUCCESSFUL`.
+- [`oci-verification-run.log`](oci-verification-run.log) — runtime identity and `selfhosted-checks --help` output.
 
 Observed results:
 
-- Image build completed `./gradlew --no-daemon test shadowJar` successfully inside the build stage. The host test run and the image build both completed the 115-test suite with no failures.
+- The image build completed the 115-test suite and `shadowJar` successfully.
 - The runtime identity was `uid=10001(selfhosted) gid=10001(selfhosted) groups=10001(selfhosted)`.
 - `selfhosted-checks --help` inside the image printed the CLI usage and exited successfully.
-- The image is local-only at `localhost/selfhosted-checks:dev`. No public image was pushed.
+- The image is local-only at `localhost/selfhosted-checks:dev`. No public image was pushed. Publishing the OCI image remains planned for task 16 in M3.
