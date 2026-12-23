@@ -34,6 +34,8 @@ class NodeInfoCheck(private val client: HttpClient) : Check {
                     HttpClientFactory.json.parseToJsonElement(discoveryResponse.bodyAsText())
                 } catch (e: SerializationException) {
                     return CheckResult.Fail("nodeinfo discovery is not valid JSON: ${e.message}")
+                } catch (e: StackOverflowError) {
+                    return CheckResult.Fail("nodeinfo discovery JSON is nested too deeply to parse safely")
                 }
                 val discoveryObject = discovery as? JsonObject
                     ?: return CheckResult.Fail("nodeinfo discovery is not a JSON object")
@@ -59,6 +61,8 @@ class NodeInfoCheck(private val client: HttpClient) : Check {
                 HttpClientFactory.json.parseToJsonElement(response.bodyAsText()) as? JsonObject
             } catch (e: SerializationException) {
                 return CheckResult.Fail("nodeinfo response is not valid JSON: ${e.message}")
+            } catch (e: StackOverflowError) {
+                return CheckResult.Fail("nodeinfo response JSON is nested too deeply to parse safely")
             } ?: return CheckResult.Fail("nodeinfo response is not a JSON object")
 
             val validationError = validateNodeInfo20(parsed)
@@ -70,11 +74,11 @@ class NodeInfoCheck(private val client: HttpClient) : Check {
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            CheckResult.Fail("request failed: ${e.message}")
+            CheckResult.Fail("request failed: ${e.requestFailureMessage()}")
         } catch (e: UnresolvedAddressException) {
             CheckResult.Fail("request failed: target address could not be resolved")
         } catch (e: Exception) {
-            CheckResult.Error("request failed: ${e.message}", e)
+            requestFailure(e)
         }
     }
 }

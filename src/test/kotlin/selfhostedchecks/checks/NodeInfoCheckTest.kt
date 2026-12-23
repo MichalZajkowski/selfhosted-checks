@@ -262,4 +262,65 @@ class NodeInfoCheckTest {
         assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
         assertTrue(result.message.contains("offline"), result.message)
     }
+
+    @Test
+    fun `fail when production HTTP client receives plain HTTP on the TLS port`() = runTest {
+        assertPlainHttpOnTlsPortFails { client, url -> NodeInfoCheck(client).run(url) }
+    }
+
+    @Test
+    fun `fail when production HTTP client receives untrusted certificate`() = runTest {
+        assertUntrustedCertificateFails { client, url -> NodeInfoCheck(client).run(url) }
+    }
+
+    @Test
+    fun `fail when production HTTP client receives expired certificate`() = runTest {
+        assertExpiredCertificateFails { client, url -> NodeInfoCheck(client).run(url) }
+    }
+
+    @Test
+    fun `fail when production HTTP client receives truncated HTTP response`() = runTest {
+        assertTruncatedHttpResponseFails { client, url -> NodeInfoCheck(client).run(url) }
+    }
+
+    @Test
+    fun `fail when production HTTP client receives garbage instead of an HTTP response`() = runTest {
+        assertGarbageHttpResponseFails { client, url -> NodeInfoCheck(client).run(url) }
+    }
+
+    @Test
+    fun `fail when discovery JSON is nested too deeply`() = runTest {
+        val body = "[".repeat(3_000) + "]".repeat(3_000)
+        val result = NodeInfoCheck(client(HttpStatusCode.OK, body, HttpStatusCode.OK, validNodeInfo))
+            .run(URL("https://example.social"))
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+    }
+
+    @Test
+    fun `fail when document JSON is nested too deeply`() = runTest {
+        val body = "[".repeat(3_000) + "]".repeat(3_000)
+        val result = NodeInfoCheck(client(HttpStatusCode.OK, discoveryLinks, HttpStatusCode.OK, body))
+            .run(URL("https://example.social"))
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+    }
+
+    @Test
+    fun `bad content length is FAIL not ERROR`() = runTest {
+        assertBadContentLengthFails { client, target -> NodeInfoCheck(client).run(target) }
+    }
+
+    @Test
+    fun `bad content type is FAIL not ERROR`() = runTest {
+        assertBadContentTypeFails { client, target -> NodeInfoCheck(client).run(target) }
+    }
+
+    @Test
+    fun `redirect loop is FAIL not ERROR`() = runTest {
+        assertRedirectLoopFails { client, target -> NodeInfoCheck(client).run(target) }
+    }
+
+    @Test
+    fun `invalid redirect location is FAIL not ERROR`() = runTest {
+        assertInvalidRedirectLocationFails { client, target -> NodeInfoCheck(client).run(target) }
+    }
 }

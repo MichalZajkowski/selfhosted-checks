@@ -30,8 +30,9 @@ podman run --rm selfhosted-checks:dev https://mastodon.social
 
 ## Scope
 
-The current release covers Mastodon. Planned work focuses on a module SDK,
-Nextcloud, and a hardened v1.0 for Mastodon and Nextcloud. Open an issue before
+The current release covers Mastodon. Planned work focuses on a process module
+contract and module kit, Nextcloud, and a hardened v1.0 for Mastodon and
+Nextcloud. Open an issue before
 starting a new service module so we can coordinate design.
 
 ## Generative AI

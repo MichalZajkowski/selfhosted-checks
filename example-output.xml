@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuites>
-  <testsuite name="selfhosted-checks.mastodon" tests="6" failures="0" errors="0" time="2.676">
-    <testcase classname="selfhosted-checks.mastodon" name="http_reachability_and_tls" time="0.603">
+  <testsuite name="selfhosted-checks.mastodon" tests="6" failures="0" errors="0" time="2.570">
+    <testcase classname="selfhosted-checks.mastodon" name="http_reachability_and_tls" time="0.693">
       <system-out>TCP mastodon.social:443 OK, TLS TLSv1.3 / TLS_AES_128_GCM_SHA256</system-out>
     </testcase>
-    <testcase classname="selfhosted-checks.mastodon" name="instance_api_v2" time="0.396">
+    <testcase classname="selfhosted-checks.mastodon" name="instance_api_v2" time="0.694">
       <system-out>domain=mastodon.social version=5.0.4</system-out>
     </testcase>
-    <testcase classname="selfhosted-checks.mastodon" name="webfinger" time="0.180">
-      <system-out>200 OK with matching JRD subject</system-out>
+    <testcase classname="selfhosted-checks.mastodon" name="webfinger" time="0.086">
+      <system-out>200 OK with instance actor JRD subject acct:mastodon.social@mastodon.social</system-out>
     </testcase>
-    <testcase classname="selfhosted-checks.mastodon" name="nodeinfo_2_0" time="0.741">
+    <testcase classname="selfhosted-checks.mastodon" name="nodeinfo_2_0" time="0.201">
       <system-out>nodeinfo 2.0 OK, software=mastodon</system-out>
     </testcase>
-    <testcase classname="selfhosted-checks.mastodon" name="federation_peers" time="0.561">
-      <system-out>peers array returned, size=128462</system-out>
+    <testcase classname="selfhosted-checks.mastodon" name="federation_peers" time="0.803">
+      <system-out>peers array returned, size=128525</system-out>
     </testcase>
-    <testcase classname="selfhosted-checks.mastodon" name="rate_limit_headers" time="0.181">
+    <testcase classname="selfhosted-checks.mastodon" name="rate_limit_headers" time="0.070">
       <system-out>limit=300 remaining=299</system-out>
     </testcase>
   </testsuite>

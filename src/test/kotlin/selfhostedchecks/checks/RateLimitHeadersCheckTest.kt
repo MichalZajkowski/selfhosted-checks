@@ -77,4 +77,49 @@ class RateLimitHeadersCheckTest {
         assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
         assertTrue(result.message.contains("offline"), result.message)
     }
+
+    @Test
+    fun `fail when production HTTP client receives plain HTTP on the TLS port`() = runTest {
+        assertPlainHttpOnTlsPortFails { client, url -> RateLimitHeadersCheck(client).run(url) }
+    }
+
+    @Test
+    fun `fail when production HTTP client receives untrusted certificate`() = runTest {
+        assertUntrustedCertificateFails { client, url -> RateLimitHeadersCheck(client).run(url) }
+    }
+
+    @Test
+    fun `fail when production HTTP client receives expired certificate`() = runTest {
+        assertExpiredCertificateFails { client, url -> RateLimitHeadersCheck(client).run(url) }
+    }
+
+    @Test
+    fun `fail when production HTTP client receives truncated HTTP response`() = runTest {
+        assertTruncatedHttpResponseFails { client, url -> RateLimitHeadersCheck(client).run(url) }
+    }
+
+    @Test
+    fun `fail when production HTTP client receives garbage instead of an HTTP response`() = runTest {
+        assertGarbageHttpResponseFails { client, url -> RateLimitHeadersCheck(client).run(url) }
+    }
+
+    @Test
+    fun `bad content length is FAIL not ERROR`() = runTest {
+        assertBadContentLengthFails { client, target -> RateLimitHeadersCheck(client).run(target) }
+    }
+
+    @Test
+    fun `bad content type is FAIL not ERROR`() = runTest {
+        assertBadContentTypeFails { client, target -> RateLimitHeadersCheck(client).run(target) }
+    }
+
+    @Test
+    fun `redirect loop is FAIL not ERROR`() = runTest {
+        assertRedirectLoopFails { client, target -> RateLimitHeadersCheck(client).run(target) }
+    }
+
+    @Test
+    fun `invalid redirect location is FAIL not ERROR`() = runTest {
+        assertInvalidRedirectLocationFails { client, target -> RateLimitHeadersCheck(client).run(target) }
+    }
 }

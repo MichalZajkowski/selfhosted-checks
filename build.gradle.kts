@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "io.github.michalzajkowski"
-version = "0.2.2"
+version = "0.2.3"
 
 repositories {
     mavenCentral()
@@ -16,7 +16,7 @@ val ktorVersion = "3.0.2"
 
 dependencies {
     implementation("io.ktor:ktor-client-core:$ktorVersion")
-    implementation("io.ktor:ktor-client-cio:$ktorVersion")
+    implementation("io.ktor:ktor-client-java:$ktorVersion")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
     runtimeOnly("org.slf4j:slf4j-nop:2.0.16")

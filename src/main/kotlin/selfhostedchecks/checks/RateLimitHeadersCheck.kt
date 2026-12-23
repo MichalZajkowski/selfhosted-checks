@@ -2,6 +2,7 @@ package selfhostedchecks.checks
 
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
+import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
 import selfhostedchecks.Check
 import selfhostedchecks.CheckResult
@@ -20,6 +21,8 @@ class RateLimitHeadersCheck(private val client: HttpClient) : Check {
             if (code != 200) {
                 return CheckResult.Fail("expected 200 from /api/v2/instance, got $code")
             }
+            // Validate the Content-Type header even though this check does not read the body.
+            response.contentType()
             val limit = response.headers["X-RateLimit-Limit"]
             val remaining = response.headers["X-RateLimit-Remaining"]
             // Missing rate-limit headers do not mean the instance is unhealthy:
@@ -37,11 +40,11 @@ class RateLimitHeadersCheck(private val client: HttpClient) : Check {
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            CheckResult.Fail("request failed: ${e.message}")
+            CheckResult.Fail("request failed: ${e.requestFailureMessage()}")
         } catch (e: UnresolvedAddressException) {
             CheckResult.Fail("request failed: target address could not be resolved")
         } catch (e: Exception) {
-            CheckResult.Error("request failed: ${e.message}", e)
+            requestFailure(e)
         }
     }
 }

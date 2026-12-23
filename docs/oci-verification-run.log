@@ -1,4 +1,6 @@
 uid=10001(selfhosted) gid=10001(selfhosted) groups=10001(selfhosted)
+
+--help:
 selfhosted-checks — Mastodon instance health checker
 
 Usage: selfhosted-checks <instance-url> [--out <path>]
@@ -14,3 +16,11 @@ Exit codes:
   0  all checks passed or produced non-fatal warnings
   1  one or more checks failed or errored
   2  invalid arguments or report output errors
+
+mastodon.social run (exit 0):
+PASS http_reachability_and_tls: TCP mastodon.social:443 OK, TLS TLSv1.3 / TLS_AES_128_GCM_SHA256
+PASS instance_api_v2: domain=mastodon.social version=5.0.4
+PASS webfinger: 200 OK with instance actor JRD subject acct:mastodon.social@mastodon.social
+PASS nodeinfo_2_0: nodeinfo 2.0 OK, software=mastodon
+PASS federation_peers: peers array returned, size=128525
+PASS rate_limit_headers: limit=300 remaining=299

@@ -19,6 +19,8 @@ class WebfingerCheck(private val client: HttpClient) : Check {
 
     override suspend fun run(target: URL): CheckResult {
         val host = target.host.lowercase().trimEnd('.')
+        // Mastodon resolves this resource to the instance actor on both the
+        // account domain (LOCAL_DOMAIN) and the web domain (WEB_DOMAIN).
         val probeAccount = "acct:$host@$host"
         val url = "${target.toString().trimEnd('/')}/.well-known/webfinger"
         return try {
@@ -27,8 +29,8 @@ class WebfingerCheck(private val client: HttpClient) : Check {
             }
             val code = response.status.value
             // Query the instance actor. A 200 response must contain JRD with
-            // the matching subject. A 404/410 means the expected actor or the
-            // WebFinger route is missing, which is a target failure.
+            // the instance actor's subject. A 404/410 means the expected actor
+            // or the WebFinger route is missing, which is a target failure.
             when {
                 code == 200 -> {
                     val body = response.bodyAsText()
@@ -36,9 +38,12 @@ class WebfingerCheck(private val client: HttpClient) : Check {
                         HttpClientFactory.json.parseToJsonElement(body)
                     } catch (e: SerializationException) {
                         return CheckResult.Fail("webfinger response is not valid JSON: ${e.message}")
+                    } catch (e: StackOverflowError) {
+                        return CheckResult.Fail("webfinger response JSON is nested too deeply to parse safely")
                     }
-                    if (parsed is JsonObject && parsed.requiredString("subject") == probeAccount) {
-                        CheckResult.Pass("200 OK with matching JRD subject")
+                    val subject = (parsed as? JsonObject)?.requiredString("subject")
+                    if (subject != null && isInstanceActorSubject(subject)) {
+                        CheckResult.Pass("200 OK with instance actor JRD subject $subject")
                     } else {
                         CheckResult.Fail("200 response has a missing, invalid, or mismatched JRD subject")
                     }
@@ -51,11 +56,33 @@ class WebfingerCheck(private val client: HttpClient) : Check {
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            CheckResult.Fail("request failed: ${e.message}")
+            CheckResult.Fail("request failed: ${e.requestFailureMessage()}")
         } catch (e: UnresolvedAddressException) {
             CheckResult.Fail("request failed: target address could not be resolved")
         } catch (e: Exception) {
-            CheckResult.Error("request failed: ${e.message}", e)
+            requestFailure(e)
         }
+    }
+
+    /**
+     * Accepts only the subject shapes Mastodon uses for its instance actor:
+     * `acct:mastodon.internal@<account domain>` on servers installed from
+     * Mastodon 4.1.0 onwards, and `acct:<domain>@<domain>` on older installs.
+     * The account domain may differ from the queried host when WEB_DOMAIN is
+     * used, so the subject domain is deliberately not compared to the target.
+     * A regular account such as `acct:alice@example.social` still fails.
+     */
+    private fun isInstanceActorSubject(subject: String): Boolean {
+        val parts = subject.removePrefix("acct:").split('@')
+        if (!subject.startsWith("acct:") || parts.size != 2) return false
+        val username = parts[0]
+        val domain = parts[1]
+        if (username.isBlank() || domain.isBlank()) return false
+        return username.equals(INSTANCE_ACTOR_USERNAME, ignoreCase = true) ||
+            username.equals(domain, ignoreCase = true)
+    }
+
+    private companion object {
+        const val INSTANCE_ACTOR_USERNAME = "mastodon.internal"
     }
 }

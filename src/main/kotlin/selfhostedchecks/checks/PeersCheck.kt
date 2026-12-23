@@ -32,6 +32,8 @@ class PeersCheck(private val client: HttpClient) : Check {
                 HttpClientFactory.json.parseToJsonElement(response.bodyAsText())
             } catch (e: SerializationException) {
                 return CheckResult.Fail("peers response is not valid JSON: ${e.message}")
+            } catch (e: StackOverflowError) {
+                return CheckResult.Fail("peers response JSON is nested too deeply to parse safely")
             }
             if (parsed !is JsonArray) {
                 return CheckResult.Fail("peers response is not a JSON array")
@@ -43,11 +45,11 @@ class PeersCheck(private val client: HttpClient) : Check {
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            CheckResult.Fail("request failed: ${e.message}")
+            CheckResult.Fail("request failed: ${e.requestFailureMessage()}")
         } catch (e: UnresolvedAddressException) {
             CheckResult.Fail("request failed: target address could not be resolved")
         } catch (e: Exception) {
-            CheckResult.Error("request failed: ${e.message}", e)
+            requestFailure(e)
         }
     }
 }

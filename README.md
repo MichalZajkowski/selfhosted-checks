@@ -23,11 +23,11 @@ conformance suite. It checks one running instance controlled by the operator.
 
 ## Status
 
-**V0.2.2 — hardened Mastodon module (6 checks), with explicit WebFinger and NodeInfo discovery behavior.**
+**V0.2.3 — hardened Mastodon module (6 checks), with explicit WebFinger and NodeInfo discovery behavior.**
 
 Planned next work:
 
-- a documented module SDK and an out-of-tree module contract,
+- a documented process module contract and module kit,
 - Nextcloud checks, credential-free by default with an explicit opt-in mode,
 - hardened v1.0 for Mastodon and Nextcloud.
 
@@ -39,7 +39,7 @@ Matrix is not part of the current release scope.
 |---|---|
 | `http_reachability_and_tls` | TCP connectivity and a TLS handshake with certificate-chain and hostname verification |
 | `instance_api_v2` | `GET /api/v2/instance` returns 200 and non-empty string fields `domain/title/version`; a differing domain is a warning because split-domain configurations exist |
-| `webfinger` | `/.well-known/webfinger?resource=acct:<host>@<host>` must return JRD with the instance actor's matching subject; a 404/410 for that actor is a failure |
+| `webfinger` | `/.well-known/webfinger?resource=acct:<host>@<host>` must return JRD with the instance actor's subject, whether the actor is named `mastodon.internal` (Mastodon 4.1.0+) or after the account domain; a separate `WEB_DOMAIN`/`LOCAL_DOMAIN` pair is accepted, the subject domain is not compared with the target host, and a 404/410 for that actor is a failure |
 | `nodeinfo_2_0` | valid NodeInfo discovery with an exact NodeInfo 2.0 link and a valid NodeInfo 2.0 document |
 | `federation_peers` | `GET /api/v1/instance/peers` returns an array of non-empty domain strings; a disabled endpoint is a warning |
 | `rate_limit_headers` | `X-RateLimit-Limit` and `X-RateLimit-Remaining`; missing headers are a warning, HTTP errors are failures |
@@ -54,8 +54,9 @@ accepted without valid discovery. The document validator checks required fields,
 field types, protocol/service enums, and non-negative usage counters.
 
 The peers endpoint downloads the full response. Very large peer lists can make
-this check slow or memory-heavy; this is a documented limitation of the current
-release.
+this check slow or memory-heavy. A server that keeps streaming an endless body is
+not size-capped and can exhaust the heap without producing a report; the request
+timeout covers silent or slow responses, not an unbounded body that keeps arriving.
 
 ## Result semantics
 
@@ -138,10 +139,12 @@ Run the application through Gradle:
 ./gradlew run --args="https://mastodon.social --out results.xml"
 ```
 
-The test suite is self-contained and does not require internet access. HTTP
-checks use Ktor `MockEngine` and a local plain-HTTP fixture for the real-CIO
-failure case. TLS tests create short-lived local certificate authorities and
-local TLS/plain-HTTP servers.
+The test suite uses local fixtures and does not require internet access. HTTP
+checks use Ktor `MockEngine` and the production JDK `HttpClient` against local
+plain-HTTP and TLS servers. TLS tests create short-lived local certificate
+authorities and cover TLS 1.2/1.3, certificate validation, malformed responses,
+redirect loops and malformed redirect locations. Connection-failure tests require
+a concrete reason rather than a null message.
 
 ## Example output
 
@@ -157,7 +160,7 @@ src/main/kotlin/selfhostedchecks/
 ├── Cli.kt                  # strict argument parsing and deterministic time format
 ├── Utf8Output.kt           # explicit UTF-8 stdout bytes
 ├── Check.kt                # Check interface and PASS/WARN/FAIL/ERROR results
-├── HttpClientFactory.kt    # shared Ktor CIO client configuration
+├── HttpClientFactory.kt    # shared JDK HttpClient configuration (TLS 1.3)
 ├── JUnitXml.kt             # safe JUnit XML serializer
 └── checks/
     ├── HttpReachabilityCheck.kt
@@ -167,20 +170,24 @@ src/main/kotlin/selfhostedchecks/
     ├── NodeInfoSchema.kt     # NodeInfo 2.0 fields, types, enums, and counters
     ├── PeersCheck.kt
     ├── RateLimitHeadersCheck.kt
+    ├── TransportFailures.kt # shared target-failure classification
     └── WebfingerCheck.kt
 
 src/test/kotlin/selfhostedchecks/
 ├── CheckResultTest.kt
 ├── CliArgumentsTest.kt
+├── ConsoleTextTest.kt    # control-character sanitization for console output
 ├── JUnitXmlTest.kt
 ├── Utf8OutputTest.kt
 └── checks/
     ├── CancellationPropagationTest.kt
+    ├── ConnectionFailureTest.kt # refused connections report a reason
     ├── HttpReachabilityCheckTest.kt
     ├── InstanceApiCheckTest.kt
     ├── NodeInfoCheckTest.kt
     ├── PeersCheckTest.kt
     ├── RateLimitHeadersCheckTest.kt
+    ├── TlsSupportTest.kt     # explicit TLS 1.2-only and TLS 1.3-only servers
     ├── TlsTestSupport.kt
     └── WebfingerCheckTest.kt
 ```
@@ -207,7 +214,7 @@ for unexpected tool failures.
   checks that need credentials.
 - **Linuxfabrik monitoring plugins** — a broad monitoring-plugin library for
   recurring monitoring; this project provides one-shot service-aware checks and
-  a JUnit gate for deployment pipelines.
+  an exit-code gate for deployment pipelines.
 - **Goss** — generic YAML assertions for server resources; this project checks
   service semantics such as NodeInfo, WebFinger, instance APIs, and federation
   peers.
@@ -217,7 +224,7 @@ for unexpected tool failures.
 ## Stack
 
 - Kotlin 2.1, JVM 17
-- Ktor 3.0 client (CIO), JDK `SSLSocket` for raw TLS
+- Ktor 3.0 client on JDK `HttpClient` (TLS 1.3), JDK `SSLSocket` for raw TLS
 - kotlinx.serialization for JSON
 - Gradle 8.10.2 wrapper, Kotlin DSL, Shadow plugin for the fat JAR
 - Multi-stage Docker/OCI build, Alpine + Temurin JRE 17, non-root user
@@ -235,17 +242,20 @@ and GitLab CI. No hosted service or GitHub account is needed to run the tool.
 V0.1 used Claude Opus 4.7 through Claude web and Claude Code for code, tests,
 and a README change. V0.2.0 used Claude Opus 5.5 through Claude Code for code,
 tests, documentation, Dockerfile changes, and release notes. Gemini
-`gemini-4-neon` also reviewed the repository and suggested changes. The
-maintainer chose the scope, reviewed all output, ran the tests, and made the
-final publication decisions.
+`gemini-4-neon` also reviewed the repository and suggested changes. Claude Opus
+5.5 and Claude Opus 5.6 reviewed the repository and application drafts and
+listed defects and missing evidence; they did not publish code. The maintainer
+chose the scope, reviewed all output, ran the tests, and made the final
+publication decisions.
 
-V0.2.1 and V0.2.2 hardening was implemented by the maintainer with AI-assisted review. The maintainer directed the changes, reviewed the
+V0.2.1 through V0.2.3 hardening was implemented by the maintainer with AI-assisted review. The maintainer directed the changes, reviewed the
 result, ran the tests and real-instance checks, and published the releases.
+Further pre-grant hardening uses the same disclosed workflow.
 
-Future development, including any NLnet-funded work, follows the read-only
-rule: AI may analyze and review only. Humans write code, tests, and
-documentation. AI assistance is disclosed transparently in project and grant
-documentation as required.
+The read-only rule applies from the start of any NLnet-funded work: AI may
+analyze and review only. Humans write code, tests, and documentation. AI
+assistance is disclosed transparently in project and grant documentation as
+required.
 
 ## License
 

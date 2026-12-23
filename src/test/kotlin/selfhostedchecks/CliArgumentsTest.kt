@@ -78,6 +78,14 @@ class CliArgumentsTest {
     }
 
     @Test
+    fun `reject malformed URL without echoing credentials`() {
+        val result = parseCliArgs(arrayOf("https://user:secret@bad host"))
+        assertTrue(result is CliArguments.Invalid)
+        assertTrue(!result.message.contains("secret"), result.message)
+        assertTrue(!result.message.contains("user"), result.message)
+    }
+
+    @Test
     fun `reject plain HTTP so no check sends unencrypted traffic`() {
         val result = parseCliArgs(arrayOf("http://example.social"))
         assertTrue(result is CliArguments.Invalid)

@@ -52,7 +52,9 @@ internal fun parseCliArgs(args: Array<String>): CliArguments {
     val url = try {
         URI(target).toURL()
     } catch (e: Exception) {
-        return CliArguments.Invalid("invalid instance URL: ${e.message}")
+        // The exception message may contain the whole raw URL, including a
+        // password from user info. Do not echo it back to stderr.
+        return CliArguments.Invalid("invalid instance URL")
     }
     if (url.protocol != "https") {
         return CliArguments.Invalid("instance URL must use HTTPS")

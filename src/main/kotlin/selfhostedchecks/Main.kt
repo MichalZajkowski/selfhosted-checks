@@ -14,6 +14,14 @@ import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.DurationUnit
 
 private const val SUITE_NAME = "selfhosted-checks.mastodon"
+
+/** Keeps server-provided text in one console line and prevents escape sequences. */
+internal fun sanitizeConsoleText(value: String): String = buildString(value.length) {
+    for (character in value) {
+        append(if (Character.isISOControl(character)) ' ' else character)
+    }
+}
+
 private const val USAGE = """
 selfhosted-checks — Mastodon instance health checker
 
@@ -90,7 +98,9 @@ private suspend fun executeChecks(arguments: CliArguments.Run): Boolean {
                 is CheckResult.Fail -> result.message
                 is CheckResult.Error -> result.message
             }
-            System.err.println("[$tag] ${check.name} (${formatElapsedSeconds(elapsed)}s) $message")
+            System.err.println(
+                "[$tag] ${check.name} (${formatElapsedSeconds(elapsed)}s) ${sanitizeConsoleText(message)}"
+            )
         }
 
         val totalSeconds = (System.nanoTime() - suiteStart).nanoseconds.toDouble(DurationUnit.SECONDS)

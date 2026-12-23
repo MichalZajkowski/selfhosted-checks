@@ -59,6 +59,76 @@ class WebfingerCheckTest {
         assertTrue(result is CheckResult.Pass, "expected Pass, got $result")
     }
 
+    private fun instanceActorJrd(subject: String): String =
+        """{"subject":"$subject","aliases":["https://example.social/actor"],"links":[""" +
+            """{"rel":"http://webfinger.net/rel/profile-page","type":"text/html","href":"https://example.social/about/more"},""" +
+            """{"rel":"self","type":"application/activity+json","href":"https://example.social/actor"}]}"""
+
+    @Test
+    fun `pass when the instance actor is named mastodon internal`() = runTest {
+        // Servers installed from Mastodon 4.1.0 onwards name the instance actor
+        // mastodon.internal instead of the domain.
+        val body = instanceActorJrd("acct:mastodon.internal@example.social")
+        val result = WebfingerCheck(clientReturning(HttpStatusCode.OK, body))
+            .run(URL("https://example.social"))
+        assertTrue(result is CheckResult.Pass, "expected Pass, got $result")
+    }
+
+    @Test
+    fun `pass when a new server uses a separate account domain`() = runTest {
+        // WEB_DOMAIN=social.example.org, LOCAL_DOMAIN=accounts.example.org.
+        val body = instanceActorJrd("acct:mastodon.internal@accounts.example.org")
+        val result = WebfingerCheck(clientReturning(HttpStatusCode.OK, body))
+            .run(URL("https://social.example.org"))
+        assertTrue(result is CheckResult.Pass, "expected Pass, got $result")
+    }
+
+    @Test
+    fun `pass when the instance actor subject uses a foreign domain`() = runTest {
+        // The subject domain is deliberately not compared with the target:
+        // Mastodon would normally return 404 for a wrong resource domain, and
+        // a legitimate split-domain account domain is unknown to this client.
+        val body = instanceActorJrd("acct:mastodon.internal@unrelated.example")
+        val result = WebfingerCheck(clientReturning(HttpStatusCode.OK, body))
+            .run(URL("https://example.social"))
+        assertTrue(result is CheckResult.Pass, "expected Pass, got $result")
+    }
+
+    @Test
+    fun `pass when a legacy server uses a separate account domain`() = runTest {
+        // Older installs name the instance actor after the account domain.
+        val body = instanceActorJrd("acct:accounts.example.org@accounts.example.org")
+        val result = WebfingerCheck(clientReturning(HttpStatusCode.OK, body))
+            .run(URL("https://social.example.org"))
+        assertTrue(result is CheckResult.Pass, "expected Pass, got $result")
+    }
+
+    @Test
+    fun `fail when the instance actor subject has an empty domain`() = runTest {
+        val body = instanceActorJrd("acct:mastodon.internal@")
+        val result = WebfingerCheck(clientReturning(HttpStatusCode.OK, body))
+            .run(URL("https://example.social"))
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+        assertTrue(result.message.contains("subject"), result.message)
+    }
+
+    @Test
+    fun `fail when the subject has no acct scheme`() = runTest {
+        val body = instanceActorJrd("mastodon.internal@example.social")
+        val result = WebfingerCheck(clientReturning(HttpStatusCode.OK, body))
+            .run(URL("https://example.social"))
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+    }
+
+    @Test
+    fun `fail when a split domain server returns a regular account`() = runTest {
+        val body = instanceActorJrd("acct:alice@accounts.example.org")
+        val result = WebfingerCheck(clientReturning(HttpStatusCode.OK, body))
+            .run(URL("https://social.example.org"))
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+        assertTrue(result.message.contains("subject"), result.message)
+    }
+
     @Test
     fun `fail when 200 but JRD missing subject`() = runTest {
         val body = """{"links":[]}"""
@@ -135,5 +205,58 @@ class WebfingerCheckTest {
             .run(URL("https://example.social"))
         assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
         assertTrue(result.message.contains("valid JSON"), result.message)
+    }
+
+    @Test
+    fun `fail when production HTTP client receives plain HTTP on the TLS port`() = runTest {
+        assertPlainHttpOnTlsPortFails { client, url -> WebfingerCheck(client).run(url) }
+    }
+
+    @Test
+    fun `fail when production HTTP client receives untrusted certificate`() = runTest {
+        assertUntrustedCertificateFails { client, url -> WebfingerCheck(client).run(url) }
+    }
+
+    @Test
+    fun `fail when production HTTP client receives expired certificate`() = runTest {
+        assertExpiredCertificateFails { client, url -> WebfingerCheck(client).run(url) }
+    }
+
+    @Test
+    fun `fail when production HTTP client receives truncated HTTP response`() = runTest {
+        assertTruncatedHttpResponseFails { client, url -> WebfingerCheck(client).run(url) }
+    }
+
+    @Test
+    fun `fail when production HTTP client receives garbage instead of an HTTP response`() = runTest {
+        assertGarbageHttpResponseFails { client, url -> WebfingerCheck(client).run(url) }
+    }
+
+    @Test
+    fun `fail when JSON is nested too deeply`() = runTest {
+        val body = "[".repeat(3_000) + "]".repeat(3_000)
+        val result = WebfingerCheck(clientReturning(HttpStatusCode.OK, body))
+            .run(URL("https://example.social"))
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+    }
+
+    @Test
+    fun `bad content length is FAIL not ERROR`() = runTest {
+        assertBadContentLengthFails { client, target -> WebfingerCheck(client).run(target) }
+    }
+
+    @Test
+    fun `bad content type is FAIL not ERROR`() = runTest {
+        assertBadContentTypeFails { client, target -> WebfingerCheck(client).run(target) }
+    }
+
+    @Test
+    fun `redirect loop is FAIL not ERROR`() = runTest {
+        assertRedirectLoopFails { client, target -> WebfingerCheck(client).run(target) }
+    }
+
+    @Test
+    fun `invalid redirect location is FAIL not ERROR`() = runTest {
+        assertInvalidRedirectLocationFails { client, target -> WebfingerCheck(client).run(target) }
     }
 }
