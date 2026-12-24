@@ -23,7 +23,7 @@ conformance suite. It checks one running instance controlled by the operator.
 
 ## Status
 
-**V0.2.3 — hardened Mastodon module (6 checks), with explicit WebFinger and NodeInfo discovery behavior.**
+**v0.2.4 — hardened Mastodon module (6 checks), with explicit WebFinger and NodeInfo discovery behavior.**
 
 Planned next work:
 
@@ -239,11 +239,13 @@ and GitLab CI. No hosted service or GitHub account is needed to run the tool.
 
 ## Generative AI
 
-V0.1 used Claude Opus 4.7 through Claude web and Claude Code as development aids. V0.2.0 used Claude Opus 5.5 through Claude Code as a development aid. Gemini `gemini-4-neon`, Claude Opus 5.5 and Claude Opus 5.6 also reviewed the repository and application drafts and listed defects and missing evidence.
+V0.1 includes code, tests and documentation produced with Claude Opus 4.7 through Claude web and Claude Code. V0.2.0 includes code, tests and documentation produced with Claude Opus 5.5 through Claude Code. V0.2.1 through v0.2.4 include code, tests, documentation and release notes produced with AI assistance. Gemini `gemini-4-neon`, Claude Opus 5.5 and Claude Opus 5.6 also reviewed the repository and application drafts and identified defects and missing evidence.
 
-The maintainer is the sole author of the code, tests, documentation and release notes. He chose the scope, directed the work, reviewed all output, ran the tests and real-instance checks, and published the releases. V0.2.1 through V0.2.3 and further pre-grant hardening used AI-assisted review under the same maintainer-led workflow.
+The maintainer chose the scope, directed the work, reviewed the output, ran the tests and real-instance checks, and published the releases. He is responsible for all published changes. AI assistance and maintainer responsibility are disclosed separately.
 
 The read-only rule applies from the start of any NLnet-funded work: AI may analyze and review only. Humans write code, tests, design and documentation. AI assistance is disclosed transparently in project and grant documentation as required.
+
+Repository history corrections are recorded in [docs/repository-history.md](docs/repository-history.md).
 
 ## License
 
