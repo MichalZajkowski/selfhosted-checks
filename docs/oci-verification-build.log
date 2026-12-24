@@ -1,13 +1,14 @@
+$ podman build -t localhost/selfhosted-checks:verify .
 [1/2] STEP 1/6: FROM eclipse-temurin:17-jdk-alpine AS build
 [1/2] STEP 2/6: WORKDIR /src
 --> Using cache a92ada79a49b848cf910174e6cfed71719795ed9f13360af851a646625f0f2b5
 --> a92ada79a49b
 [1/2] STEP 3/6: COPY settings.gradle.kts build.gradle.kts gradle.properties gradlew gradlew.bat ./
---> 89147bdae9ab
+--> 9400abedc166
 [1/2] STEP 4/6: COPY gradle ./gradle
---> 9efc294d7be5
+--> 39c172475222
 [1/2] STEP 5/6: COPY src ./src
---> 9688c5ee1344
+--> e6815ed97791
 [1/2] STEP 6/6: RUN chmod +x gradlew && ./gradlew --no-daemon test shadowJar
 Downloading https://services.gradle.org/distributions/gradle-8.10.2-bin.zip
 .............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%.............100%
@@ -24,11 +25,11 @@ For more details see https://docs.gradle.org/8.10.2/release-notes.html
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.10.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
 > Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :processResources NO-SOURCE
+> Task :processResources
 > Task :processTestResources NO-SOURCE
 > Task :compileKotlin
 > Task :compileJava NO-SOURCE
-> Task :classes UP-TO-DATE
+> Task :classes
 > Task :jar
 > Task :shadowJar
 > Task :compileTestKotlin
@@ -36,9 +37,9 @@ Daemon will be stopped at the end of the build
 > Task :testClasses UP-TO-DATE
 > Task :test
 
-BUILD SUCCESSFUL in 2m 25s
-5 actionable tasks: 5 executed
---> 2604f910e59f
+BUILD SUCCESSFUL in 1m 56s
+6 actionable tasks: 6 executed
+--> 22231d0fcde4
 [2/2] STEP 1/6: FROM eclipse-temurin:17-jre-alpine
 [2/2] STEP 2/6: RUN addgroup -S -g 10001 selfhosted && adduser -S -u 10001 -G selfhosted selfhosted
 --> Using cache 820749146cf5c494f3e44f11237e0f6c40dc8dfe2580ee7b7a089d4c5f526efd
@@ -47,11 +48,11 @@ BUILD SUCCESSFUL in 2m 25s
 --> Using cache 788149c743e4b9fd8ef669156e516bef7d889cbba194a9ea0c19f241665f73c9
 --> 788149c743e4
 [2/2] STEP 4/6: COPY --from=build /src/build/libs/selfhosted-checks.jar /app/selfhosted-checks.jar
---> 2e5d8a605367
+--> f44153829781
 [2/2] STEP 5/6: USER selfhosted
---> ec0a53b0ee2f
+--> 1cebcca44bb2
 [2/2] STEP 6/6: ENTRYPOINT ["java", "-jar", "/app/selfhosted-checks.jar"]
 [2/2] COMMIT localhost/selfhosted-checks:verify
---> 487532dc7464
+--> 1787ee9a8ef3
 Successfully tagged localhost/selfhosted-checks:verify
-487532dc7464de94a75090cdcc1f2d1dd682fc819958e5c0c74460fe1c25ba8b
+1787ee9a8ef3ff8c82662282777e4b174826b46d0d970bd8242c18975c53be10

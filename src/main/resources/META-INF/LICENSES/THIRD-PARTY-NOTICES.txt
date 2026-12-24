@@ -1,0 +1,9 @@
+Runtime third-party components
+
+Kotlin standard library and compiler runtime — Apache License 2.0.
+Ktor client libraries — Apache License 2.0.
+kotlinx.serialization and kotlinx.coroutines — Apache License 2.0.
+SLF4J — MIT License; see SLF4J-MIT.txt.
+
+The Apache License 2.0 text is included in Apache-2.0.txt.
+The selfhosted-checks project license is included in AGPL-3.0-or-later.txt.

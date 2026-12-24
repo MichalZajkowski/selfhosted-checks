@@ -7,6 +7,7 @@ import java.net.ConnectException
 import java.net.InetAddress
 import java.net.Socket
 import java.net.URL
+import java.net.UnknownHostException
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import javax.net.ssl.SSLSocketFactory
@@ -100,6 +101,15 @@ class HttpReachabilityCheckTest {
         ).run(URL("https://localhost:443"))
         assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
         assertTrue(result.message.contains("connection refused"), result.message)
+    }
+
+    @Test
+    fun `fail with a useful reason when the hostname cannot be resolved`() = runTest {
+        val result = HttpReachabilityCheck(
+            socketFactory = { throw UnknownHostException("nonexistent.invalid") },
+        ).run(URL("https://nonexistent.invalid"))
+        assertTrue(result is CheckResult.Fail, "expected Fail, got $result")
+        assertTrue(result.message.contains("target address could not be resolved"), result.message)
     }
 
     @Test

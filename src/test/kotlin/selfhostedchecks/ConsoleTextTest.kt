@@ -13,4 +13,9 @@ class ConsoleTextTest {
         assertEquals("a b", sanitizeConsoleText("a\rb"))
         assertEquals("a b", sanitizeConsoleText("a\u001Bb"))
     }
+
+    @Test
+    fun `legacy workflow command markers are separated`() {
+        assertEquals("safe # #[error]fake # #[stop-commands]x", sanitizeConsoleText("safe ##[error]fake ##[stop-commands]x"))
+    }
 }

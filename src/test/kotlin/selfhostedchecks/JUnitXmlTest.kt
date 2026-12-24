@@ -94,6 +94,22 @@ class JUnitXmlTest {
     }
 
     @Test
+    fun `message newlines and workflow command syntax are escaped`() {
+        val message = "version=4.2.0\n::error::fake\rfollowing ##[error]legacy"
+        val xml = JUnitXml.render(
+            "suite",
+            listOf(JUnitXml.CaseReport("console", CheckResult.Pass(message), 0.0)),
+            0.0,
+        )
+        assertTrue(xml.contains("version=4.2.0&#10;::error::fake&#13;following &#35;&#35;[error]legacy"), xml)
+        assertTrue(xml.lines().none { it.startsWith("::error::") }, xml)
+        assertTrue(!xml.contains("##["), xml)
+        val document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(InputSource(StringReader(xml)))
+        assertEquals(message, document.getElementsByTagName("system-out").item(0).textContent)
+    }
+
+    @Test
     fun `mixed results produce correct counters`() {
         val xml = JUnitXml.render(
             "suite",

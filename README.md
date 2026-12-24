@@ -247,4 +247,5 @@ The read-only rule applies from the start of any NLnet-funded work: AI may analy
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE).
+[AGPL-3.0-or-later](LICENSE). The fat JAR includes the project license and
+third-party license texts under `META-INF/LICENSES/`.

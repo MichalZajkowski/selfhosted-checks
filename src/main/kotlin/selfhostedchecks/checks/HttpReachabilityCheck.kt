@@ -9,6 +9,7 @@ import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URL
+import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLSocket
@@ -48,6 +49,8 @@ class HttpReachabilityCheck(
             CheckResult.Fail("TLS certificate or handshake is invalid for $host: ${e.message}")
         } catch (e: SSLException) {
             CheckResult.Fail("TLS handshake failed for $host:$port: ${e.message}")
+        } catch (e: UnknownHostException) {
+            CheckResult.Fail("target address could not be resolved: $host")
         } catch (e: IOException) {
             CheckResult.Fail("connection or TLS handshake failed for $host:$port: ${e.message}")
         } catch (e: Exception) {

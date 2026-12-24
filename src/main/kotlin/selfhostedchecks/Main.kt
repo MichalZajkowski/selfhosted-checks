@@ -15,12 +15,12 @@ import kotlin.time.DurationUnit
 
 private const val SUITE_NAME = "selfhosted-checks.mastodon"
 
-/** Keeps server-provided text in one console line and prevents escape sequences. */
+/** Keeps server-provided text in one console line and prevents escape sequences and workflow commands. */
 internal fun sanitizeConsoleText(value: String): String = buildString(value.length) {
     for (character in value) {
         append(if (Character.isISOControl(character)) ' ' else character)
     }
-}
+}.replace("##[", "# #[")
 
 private const val USAGE = """
 selfhosted-checks — Mastodon instance health checker

@@ -23,18 +23,14 @@ internal fun Throwable.isMalformedHttpResponse(): Boolean =
         .any {
             it is BadContentTypeFormatException ||
                 it is NumberFormatException ||
-                (it is IllegalStateException && it.message?.let { message ->
-                    message.startsWith("Content-Length mismatch") ||
-                        message.startsWith("Unexpected end of stream")
-                } == true)
+                (it is IllegalStateException && it.message?.startsWith("Content-Length mismatch") == true)
         }
 
 /** True when the client could not follow or parse the target's redirect. */
 internal fun Throwable.isRedirectFailure(): Boolean =
     generateSequence(this) { it.cause }
         .any {
-            it::class.qualifiedName == "io.ktor.client.plugins.RedirectRequestException" ||
-                it::class.simpleName == "SendCountExceedException" ||
+            it::class.simpleName == "SendCountExceedException" ||
                 it is URISyntaxException ||
                 it is URLParserException ||
                 it is URLDecodeException ||

@@ -67,6 +67,9 @@ object JUnitXml {
                 '>'.code -> append("&gt;")
                 '"'.code -> append("&quot;")
                 '\''.code -> append("&apos;")
+                '\n'.code -> append("&#10;")
+                '\r'.code -> append("&#13;")
+                '#'.code -> append("&#35;")
                 else -> if (codePoint.isValidXml10CodePoint()) {
                     appendCodePoint(codePoint)
                 } else {

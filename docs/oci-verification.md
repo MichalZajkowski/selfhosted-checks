@@ -1,6 +1,6 @@
-# OCI verification — v0.2.3
+# OCI verification — v0.2.4
 
-Date: 2026-12-23.
+Date: 2026-12-24.
 
 Raw command output is stored in:
 
@@ -9,7 +9,7 @@ Raw command output is stored in:
 
 Observed results:
 
-- The image build completed the 182-test suite and `shadowJar` successfully.
+- The image build completed the 185-test suite and `shadowJar` successfully.
 - The runtime identity was `uid=10001(selfhosted) gid=10001(selfhosted) groups=10001(selfhosted)`.
 - `selfhosted-checks --help` inside the image printed the CLI usage and exited successfully.
 - A non-root run with `--read-only` against `https://mastodon.social` returned six PASS results and exit code 0.
