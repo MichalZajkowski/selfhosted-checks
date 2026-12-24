@@ -1,15 +1,5 @@
 # Repository history corrections
 
-On 24 December 2026 the maintainer corrected the public AI disclosure without changing the implementation or test code.
+On 24 December 2026 the maintainer corrected documentation and release descriptions to make the AI disclosure consistent. Earlier public commits and tags can contain superseded wording about authorship and AI assistance. The current README is the authoritative project-level disclosure.
 
-The following published references were replaced:
-
-| Reference | Previous commit | Current commit |
-|---|---|---|
-| `main` documentation commit | `[superseded]                            ` | `[superseded]                            ` |
-| `v0.2.2` | `[superseded]                            ` | `[superseded]                            ` |
-| `v0.2.3` | `[superseded]                            ` | `[superseded]                            ` |
-
-Only `README.md` changed in those rewritten commits. Commit messages and author/committer timestamps were retained. The v0.2.2 and v0.2.3 JAR assets were not rebuilt or replaced.
-
-Release descriptions were also edited on 24 December 2026 to make the AI disclosure consistent. This note preserves the public correction instead of hiding it. No further history rewrite is planned.
+Those editorial corrections did not rebuild or replace the implementation, tests, or released JAR assets. No further history rewrite is planned.
