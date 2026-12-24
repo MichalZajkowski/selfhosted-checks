@@ -239,23 +239,11 @@ and GitLab CI. No hosted service or GitHub account is needed to run the tool.
 
 ## Generative AI
 
-V0.1 used Claude Opus 4.7 through Claude web and Claude Code for code, tests,
-and a README change. V0.2.0 used Claude Opus 5.5 through Claude Code for code,
-tests, documentation, Dockerfile changes, and release notes. Gemini
-`gemini-4-neon` also reviewed the repository and suggested changes. Claude Opus
-5.5 and Claude Opus 5.6 reviewed the repository and application drafts and
-listed defects and missing evidence; they did not publish code. The maintainer
-chose the scope, reviewed all output, ran the tests, and made the final
-publication decisions.
+V0.1 used Claude Opus 4.7 through Claude web and Claude Code as development aids. V0.2.0 used Claude Opus 5.5 through Claude Code as a development aid. Gemini `gemini-4-neon`, Claude Opus 5.5 and Claude Opus 5.6 also reviewed the repository and application drafts and listed defects and missing evidence.
 
-V0.2.1 through V0.2.3 hardening was implemented by the maintainer with AI-assisted review. The maintainer directed the changes, reviewed the
-result, ran the tests and real-instance checks, and published the releases.
-Further pre-grant hardening uses the same disclosed workflow.
+The maintainer is the sole author of the code, tests, documentation and release notes. He chose the scope, directed the work, reviewed all output, ran the tests and real-instance checks, and published the releases. V0.2.1 through V0.2.3 and further pre-grant hardening used AI-assisted review under the same maintainer-led workflow.
 
-The read-only rule applies from the start of any NLnet-funded work: AI may
-analyze and review only. Humans write code, tests, and documentation. AI
-assistance is disclosed transparently in project and grant documentation as
-required.
+The read-only rule applies from the start of any NLnet-funded work: AI may analyze and review only. Humans write code, tests, design and documentation. AI assistance is disclosed transparently in project and grant documentation as required.
 
 ## License
 
